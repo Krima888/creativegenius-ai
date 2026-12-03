@@ -18,6 +18,8 @@ from flask import (
 )
 
 from werkzeug.security import generate_password_hash, check_password_hash
+from google import genai
+from google.genai import types
 
 
 # =========================================================
@@ -68,7 +70,7 @@ def close_db(error=None):
 
 
 # =========================================================
-# DATABASE TABLES
+# DATABASE INITIALIZATION
 # =========================================================
 
 def initialize_database():
@@ -134,7 +136,7 @@ def index():
 
 
 # =========================================================
-# USER REGISTRATION
+# REGISTRATION
 # =========================================================
 
 @app.route("/register", methods=["GET", "POST"])
@@ -159,7 +161,10 @@ def register():
             return render_template("register.html")
 
         if len(password) < 8 or len(password) > 128:
-            flash("Your password must contain between 8 and 128 characters.", "error")
+            flash(
+                "Your password must contain between 8 and 128 characters.",
+                "error"
+            )
             return render_template("register.html")
 
         password_hash = generate_password_hash(password)
@@ -174,7 +179,11 @@ def register():
 
             db.commit()
 
-            flash("Your account has been created. You can now log in.", "success")
+            flash(
+                "Your account has been created. You can now log in.",
+                "success"
+            )
+
             return redirect(url_for("login"))
 
         except sqlite3.IntegrityError:
@@ -184,7 +193,7 @@ def register():
 
 
 # =========================================================
-# USER LOGIN
+# LOGIN
 # =========================================================
 
 @app.route("/login", methods=["GET", "POST"])
@@ -202,7 +211,9 @@ def login():
             WHERE email = ?
         """, (email,)).fetchone()
 
-        if user and check_password_hash(user["password_hash"], password):
+        if user and check_password_hash(
+            user["password_hash"], password
+        ):
 
             session.clear()
             session.permanent = True
@@ -219,7 +230,7 @@ def login():
 
 
 # =========================================================
-# USER DASHBOARD
+# DASHBOARD
 # =========================================================
 
 @app.route("/dashboard")
@@ -244,25 +255,201 @@ def dashboard():
 
 
 # =========================================================
-# AI WRITER
+# AI WRITER PAGE
 # =========================================================
 
-@app.route("/ai-writer", methods=["GET", "POST"])
+@app.route("/ai-writer")
 @login_required
 def ai_writer():
-
-    if request.method == "POST":
-        flash(
-            "The AI Writer interface is ready. AI generation will be "
-            "connected in the next development step.",
-            "info"
-        )
-
     return render_template("ai_writer.html")
 
 
 # =========================================================
-# USER LOGOUT
+# GEMINI AI CONTENT GENERATION
+# =========================================================
+
+@app.route("/api/ai-writer", methods=["POST"])
+@login_required
+def generate_ai_content():
+
+    data = request.get_json(silent=True) or {}
+
+    topic = str(data.get("topic", "")).strip()
+    content_type = str(data.get("contentType", "Blog post")).strip()
+    tone = str(data.get("tone", "Professional")).strip()
+    length = str(data.get("length", "Medium")).strip()
+
+    if not topic:
+        return jsonify({
+            "success": False,
+            "error": "Please enter your instructions."
+        }), 400
+
+    if len(topic) > 5000:
+        return jsonify({
+            "success": False,
+            "error": "Your instructions are too long. Maximum is 5,000 characters."
+        }), 400
+
+    allowed_types = {
+        "Blog post",
+        "Essay",
+        "Social media caption",
+        "Professional email",
+        "Story",
+        "Product description",
+        "Advertisement",
+        "Speech",
+        "General article"
+    }
+
+    allowed_tones = {
+        "Professional",
+        "Friendly",
+        "Creative",
+        "Persuasive",
+        "Academic",
+        "Casual",
+        "Inspirational"
+    }
+
+    allowed_lengths = {
+        "Short",
+        "Medium",
+        "Long"
+    }
+
+    if content_type not in allowed_types:
+        return jsonify({
+            "success": False,
+            "error": "Invalid content type."
+        }), 400
+
+    if tone not in allowed_tones:
+        return jsonify({
+            "success": False,
+            "error": "Invalid writing tone."
+        }), 400
+
+    if length not in allowed_lengths:
+        return jsonify({
+            "success": False,
+            "error": "Invalid content length."
+        }), 400
+
+    api_key = os.environ.get("GEMINI_API_KEY")
+
+    if not api_key:
+        return jsonify({
+            "success": False,
+            "error": "AI service is not configured yet. Please add GEMINI_API_KEY to your environment variables."
+        }), 503
+
+    length_instructions = {
+        "Short": "Write approximately 150 to 250 words.",
+        "Medium": "Write approximately 400 to 600 words.",
+        "Long": "Write approximately 800 to 1200 words."
+    }
+
+    prompt = f"""
+You are CreativeGenius AI, a skilled and helpful professional writer.
+
+Create original, high-quality content using the instructions below.
+
+USER INSTRUCTIONS:
+{topic}
+
+CONTENT TYPE:
+{content_type}
+
+WRITING TONE:
+{tone}
+
+LENGTH:
+{length_instructions[length]}
+
+IMPORTANT REQUIREMENTS:
+- Follow the user's instructions carefully.
+- Make the writing clear, useful and engaging.
+- Use appropriate headings and paragraphs where necessary.
+- Avoid unnecessary repetition.
+- Do not invent facts, statistics or sources.
+- Return the finished content directly.
+- Do not explain your internal process.
+"""
+
+    client = None
+
+    try:
+
+        client = genai.Client(api_key=api_key)
+
+        response = client.models.generate_content(
+            model=os.environ.get(
+                "GEMINI_MODEL",
+                "gemini-3.8-flash"
+            ),
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                temperature=0.7,
+                max_output_tokens=3000
+            )
+        )
+
+        generated_text = response.text
+
+        if not generated_text or not generated_text.strip():
+            return jsonify({
+                "success": False,
+                "error": "The AI did not return any text. Please try again."
+            }), 502
+
+        generated_text = generated_text.strip()
+
+        # Save the generated content to the user's projects.
+        db = get_db()
+
+        title = topic[:75].strip()
+
+        db.execute("""
+            INSERT INTO projects (
+                user_id,
+                title,
+                content,
+                project_type,
+                updated_at
+            )
+            VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+        """, (
+            session["user_id"],
+            title,
+            generated_text,
+            "AI Writer"
+        ))
+
+        db.commit()
+
+        return jsonify({
+            "success": True,
+            "content": generated_text,
+            "message": "Your content has been generated and saved."
+        })
+
+    except Exception:
+        app.logger.exception("Gemini content generation failed.")
+
+        return jsonify({
+            "success": False,
+            "error": "Content generation failed. Please check your API configuration, usage limits and connection, then try again."
+        }), 502
+
+    finally:
+        if client is not None:
+            client.close()
+
+
+# =========================================================
+# LOGOUT
 # =========================================================
 
 @app.route("/logout")
