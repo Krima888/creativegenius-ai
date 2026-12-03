@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090914">
+
+    <meta name="description" content="CreativeGenius AI - Your intelligent creative workspace for writing, designing and creating.">
+
+    <title>CreativeGenius AI | Create Beyond Limits</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="background-glow glow-one"></div>
+    <div class="background-glow glow-two"></div>
+
+    <header class="navbar">
+        <a href="{{ url_for('index') }}" class="brand">
+            <span class="brand-icon">✦</span>
+            <span>Creative<span class="brand-highlight">Genius</span> AI</span>
+        </a>
+
+        <nav class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#about">About</a>
+            <a href="#how-it-works">How it works</a>
+        </nav>
+
+        <div class="nav-actions">
+            <a href="{{ url_for('login') }}" class="login-link">Log in</a>
+            <a href="{{ url_for('register') }}" class="btn btn-primary">Get started <span>↗</span></a>
+        </div>
+
+        <button class="mobile-menu-button" id="menuButton" aria-label="Toggle navigation" aria-expanded="false">
+            ☰
+        </button>
+    </header>
+
+    <main>
+
+        <section class="hero">
+
+            <div class="hero-badge">
+                <span class="status-dot"></span>
+                YOUR ALL-IN-ONE CREATIVE AI WORKSPACE
+            </div>
+
+            <h1>
+                Turn your ideas<br>
+                into <span class="gradient-text">extraordinary</span><br>
+                creations.
+            </h1>
+
+            <p class="hero-description">
+                Write smarter. Design beautifully. Create fearlessly.
+                Meet your intelligent creative partner, built to bring
+                your imagination to life.
+            </p>
+
+            <div class="hero-actions">
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-large">
+                    Start creating for free <span>→</span>
+                </a>
+
+                <a href="#features" class="btn btn-secondary btn-large">
+                    Explore features
+                </a>
+            </div>
+
+            <div class="hero-note">
+                <span>✦</span> Free to use
+                <span>•</span>
+                No creative experience required
+            </div>
+
+            <div class="hero-visual">
+                <div class="orbit orbit-one"></div>
+                <div class="orbit orbit-two"></div>
+
+                <div class="core-glow">
+                    <div class="core-icon">✦</div>
+                </div>
+
+                <div class="floating-card floating-card-one">
+                    <span>✍️</span>
+                    <div>
+                        <strong>AI Writing</strong>
+                        <small>Ideas into words</small>
+                    </div>
+                </div>
+
+                <div class="floating-card floating-card-two">
+                    <span>🎨</span>
+                    <div>
+                        <strong>Creative Design</strong>
+                        <small>Imagine anything</small>
+                    </div>
+                </div>
+
+                <div class="floating-card floating-card-three">
+                    <span>⚡</span>
+                    <div>
+                        <strong>Smart Creation</strong>
+                        <small>Make more, faster</small>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+
+        <section class="features-section" id="features">
+
+            <div class="section-heading">
+                <span class="eyebrow">YOUR CREATIVE TOOLKIT</span>
+
+                <h2>Everything you need.<br>
+                    <span class="gradient-text">One intelligent space.</span>
+                </h2>
+
+                <p>
+                    Powerful creative tools designed to make your ideas
+                    easier to develop and bring to life.
+                </p>
+            </div>
+
+            <div class="feature-grid">
+
+                <article class="feature-card">
+                    <div class="feature-icon purple">✍</div>
+                    <h3>AI Writer</h3>
+                    <p>Create articles, blogs, stories, emails and professional content.</p>
+                    <span class="feature-arrow">↗</span>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon blue">◈</div>
+                    <h3>Social Media Studio</h3>
+                    <p>Generate engaging captions, advertisements, scripts and hashtags.</p>
+                    <span class="feature-arrow">↗</span>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon pink">✧</div>
+                    <h3>AI Image Studio</h3>
+                    <p>Transform imaginative descriptions into original visual creations.</p>
+                    <span class="feature-arrow">↗</span>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon cyan">⌁</div>
+                    <h3>AI Text Editor</h3>
+                    <p>Rewrite, polish, summarize and improve your writing.</p>
+                    <span class="feature-arrow">↗</span>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon orange">◎</div>
+                    <h3>Topic Generator</h3>
+                    <p>Discover fresh ideas, creative angles and attention-grabbing headlines.</p>
+                    <span class="feature-arrow">↗</span>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-icon green">▦</div>
+                    <h3>Content Planner</h3>
+                    <p>Organize projects, manage ideas and plan your creative workflow.</p>
+                    <span class="feature-arrow">↗</span>
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <section class="about-section" id="about">
+
+            <div class="about-content">
+                <span class="eyebrow">CREATIVITY MEETS INTELLIGENCE</span>
+
+                <h2>Your ideas deserve<br>
+                    <span class="gradient-text">to become reality.</span>
+                </h2>
+
+                <p>
+                    CreativeGenius AI brings powerful creative capabilities
+                    into one accessible workspace. Whether you are a student,
+                    entrepreneur, blogger or creator, you have a place here.
+                </p>
+
+                <a href="{{ url_for('register') }}" class="btn btn-primary">
+                    Discover your creativity →
+                </a>
+            </div>
+
+            <div class="about-art">
+                <div class="glass-art">
+                    <span>✦</span>
+                    <div class="art-ring"></div>
+                </div>
+            </div>
+
+        </section>
+
+
+        <section class="how-section" id="how-it-works">
+
+            <div class="section-heading">
+                <span class="eyebrow">SIMPLE BY DESIGN</span>
+                <h2>From imagination<br>to <span class="gradient-text">creation.</span></h2>
+            </div>
+
+            <div class="steps-grid">
+
+                <div class="step-card">
+                    <span class="step-number">01</span>
+                    <h3>Choose your tool</h3>
+                    <p>Select the creative tool that matches your idea.</p>
+                </div>
+
+                <div class="step-card">
+                    <span class="step-number">02</span>
+                    <h3>Describe your idea</h3>
+                    <p>Tell the AI what you want to create.</p>
+                </div>
+
+                <div class="step-card">
+                    <span class="step-number">03</span>
+                    <h3>Create and refine</h3>
+                    <p>Generate, edit and improve your creation.</p>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <section class="final-cta">
+            <span class="eyebrow">YOUR NEXT IDEA STARTS HERE</span>
+            <h2>Ready to create something<br><span class="gradient-text">extraordinary?</span></h2>
+            <p>Your creative journey starts with one idea.</p>
+
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-large">
+                Create your free account →
+            </a>
+        </section>
+
+    </main>
+
+
+    <footer class="footer">
+        <a href="{{ url_for('index') }}" class="brand">
+            <span class="brand-icon">✦</span>
+            <span>Creative<span class="brand-highlight">Genius</span> AI</span>
+        </a>
+
+        <p>Made for imagination. Powered by intelligence.</p>
+
+        <span>© 2026 CreativeGenius AI. All rights reserved.</span>
+    </footer>
+
+
+    <script>
+        const menuButton = document.getElementById("menuButton");
+        const navLinks = document.querySelector(".nav-links");
+
+        menuButton.addEventListener("click", () => {
+            const isOpen = navLinks.classList.toggle("active");
+            menuButton.setAttribute("aria-expanded", isOpen);
+            menuButton.textContent = isOpen ? "✕" : "☰";
+        });
+
+        navLinks.querySelectorAll("a").forEach(link => {
+            link.addEventListener("click", () => {
+                navLinks.classList.remove("active");
+                menuButton.setAttribute("aria-expanded", "false");
+                menuButton.textContent = "☰";
+            });
+        });
+    </script>
+
+</body>
+</html>
