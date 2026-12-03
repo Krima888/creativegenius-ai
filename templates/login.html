@@ -1,0 +1,294 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080811">
+    <title>Log In | CreativeGenius AI</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .auth-page {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+            gap: 60px;
+            padding: 60px 9%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-intro { max-width: 540px; }
+
+        .auth-brand {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: white;
+            text-decoration: none;
+        }
+
+        .auth-brand span {
+            color: #a78bfa;
+        }
+
+        .auth-intro h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(38px, 5vw, 62px);
+            line-height: 1.08;
+            margin: 65px 0 20px;
+            color: white;
+        }
+
+        .auth-intro h1 span {
+            background: linear-gradient(100deg, #a78bfa, #60a5fa, #67e8f9);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .auth-intro p {
+            color: #aaa8bd;
+            font-size: 16px;
+            line-height: 1.8;
+            max-width: 430px;
+        }
+
+        .auth-orb {
+            width: 190px;
+            height: 190px;
+            margin-top: 45px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #c4b5fd, #7c3aed 35%, #2563eb 70%, transparent 72%);
+            filter: blur(2px);
+            box-shadow: 0 0 90px #7c3aed66;
+            animation: orbFloat 5s ease-in-out infinite;
+        }
+
+        @keyframes orbFloat {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-18px) scale(1.04); }
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 460px;
+            justify-self: end;
+            padding: 42px;
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 25px;
+            background: rgba(20,20,35,.78);
+            backdrop-filter: blur(22px);
+            box-shadow: 0 25px 90px rgba(0,0,0,.35);
+        }
+
+        .auth-card h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            color: white;
+            font-size: 32px;
+            margin-bottom: 9px;
+        }
+
+        .auth-subtitle {
+            color: #aaa8bd;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .auth-form label {
+            display: block;
+            color: #e5e2f2;
+            font-size: 14px;
+            font-weight: 600;
+            margin: 19px 0 8px;
+        }
+
+        .auth-form input {
+            width: 100%;
+            padding: 15px 16px;
+            color: white;
+            background: rgba(255,255,255,.055);
+            border: 1px solid rgba(255,255,255,.13);
+            border-radius: 11px;
+            outline: none;
+            font: inherit;
+            transition: .2s ease;
+        }
+
+        .auth-form input:focus {
+            border-color: #9b87ff;
+            box-shadow: 0 0 0 3px rgba(139,92,246,.15);
+        }
+
+        .auth-submit {
+            width: 100%;
+            margin-top: 27px;
+            padding: 15px;
+            border: none;
+            border-radius: 11px;
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            background: linear-gradient(100deg, #7c3aed, #4f46e5, #2563eb);
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .auth-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px #7c3aed55;
+        }
+
+        .auth-switch {
+            margin-top: 25px;
+            color: #aaa8bd;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .auth-switch a, .back-home {
+            color: #b7a5ff;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .auth-switch a:hover, .back-home:hover {
+            color: #67e8f9;
+        }
+
+        .back-home {
+            display: inline-block;
+            margin-top: 25px;
+            font-size: 14px;
+        }
+
+        .flash-message {
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            border-radius: 9px;
+            color: #f5f3ff;
+            background: rgba(124,58,237,.18);
+            border: 1px solid rgba(167,139,250,.25);
+            font-size: 14px;
+        }
+
+        @media (max-width: 850px) {
+            .auth-page {
+                grid-template-columns: 1fr;
+                padding: 35px 6%;
+                gap: 35px;
+            }
+
+            .auth-intro {
+                text-align: center;
+                margin: auto;
+            }
+
+            .auth-intro h1 {
+                margin: 35px 0 15px;
+                font-size: 42px;
+            }
+
+            .auth-intro p { margin: auto; }
+            .auth-orb { display: none; }
+
+            .auth-card {
+                justify-self: center;
+                max-width: 500px;
+                padding: 32px 25px;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .auth-intro h1 { font-size: 35px; }
+            .auth-card { padding: 27px 20px; }
+            .auth-card h2 { font-size: 27px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .auth-orb { animation: none; }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="auth-page">
+
+        <section class="auth-intro">
+            <a href="{{ url_for('index') }}" class="auth-brand">
+                CreativeGenius<span> AI</span>
+            </a>
+
+            <h1>Your creative world is <span>waiting.</span></h1>
+
+            <p>
+                Welcome back. Sign in and continue turning your ideas
+                into powerful content, fresh designs and extraordinary creations.
+            </p>
+
+            <div class="auth-orb"></div>
+        </section>
+
+        <section class="auth-card">
+            <h2>Welcome back</h2>
+            <p class="auth-subtitle">
+                Log in to access your creative workspace.
+            </p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash-message">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form class="auth-form" method="POST" action="{{ url_for('login') }}">
+
+                <label for="email">Email address</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="you@example.com"
+                    maxlength="254"
+                    autocomplete="email"
+                    required
+                >
+
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    maxlength="128"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <button type="submit" class="auth-submit">
+                    Log In →
+                </button>
+            </form>
+
+            <p class="auth-switch">
+                Don't have an account?
+                <a href="{{ url_for('register') }}">Create one</a>
+            </p>
+
+            <a href="{{ url_for('index') }}" class="back-home">
+                ← Back to homepage
+            </a>
+        </section>
+
+    </main>
+</body>
+</html>
