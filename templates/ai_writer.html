@@ -1,0 +1,399 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080811">
+    <title>AI Writer | CreativeGenius AI</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(ellipse at 10% 0%, #39206b55, transparent 38%),
+                radial-gradient(ellipse at 90% 90%, #123c6550, transparent 35%),
+                #080811;
+            color: #f8f7ff;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        button, input, textarea, select {
+            font: inherit;
+        }
+
+        .page {
+            max-width: 1250px;
+            margin: auto;
+            padding: 25px 5%;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding-bottom: 22px;
+            border-bottom: 1px solid #ffffff18;
+        }
+
+        .brand {
+            color: white;
+            text-decoration: none;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .brand span {
+            color: #a78bfa;
+        }
+
+        .back-link {
+            color: #c4b5fd;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .heading {
+            margin: 55px 0 30px;
+        }
+
+        .eyebrow {
+            color: #a78bfa;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 2px;
+            font-weight: 800;
+        }
+
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(35px, 5vw, 52px);
+            margin: 12px 0;
+        }
+
+        h1 span {
+            background: linear-gradient(100deg, #a78bfa, #60a5fa, #67e8f9);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .heading p {
+            color: #aaa8bd;
+            line-height: 1.7;
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 0.9fr 1.1fr;
+            gap: 22px;
+            align-items: start;
+        }
+
+        .panel {
+            padding: 27px;
+            border: 1px solid #ffffff18;
+            border-radius: 20px;
+            background: rgba(20, 20, 38, .82);
+            backdrop-filter: blur(18px);
+            box-shadow: 0 20px 60px #00000030;
+        }
+
+        .panel h2 {
+            margin: 0 0 8px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 21px;
+        }
+
+        .panel-description {
+            color: #9692aa;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin: 19px 0 9px;
+            color: #e5e2f2;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        textarea, select, input {
+            width: 100%;
+            color: white;
+            background: #ffffff0b;
+            border: 1px solid #ffffff20;
+            border-radius: 11px;
+            outline: none;
+            padding: 14px;
+        }
+
+        textarea {
+            min-height: 155px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        textarea:focus, select:focus, input:focus {
+            border-color: #a78bfa;
+            box-shadow: 0 0 0 3px #8b5cf626;
+        }
+
+        select option {
+            background: #171527;
+            color: white;
+        }
+
+        .generate-btn {
+            width: 100%;
+            margin-top: 25px;
+            padding: 15px;
+            border: none;
+            border-radius: 11px;
+            color: white;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+            background: linear-gradient(100deg, #7c3aed, #4f46e5, #2563eb);
+            transition: .2s;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px #7c3aed55;
+        }
+
+        .output-panel {
+            min-height: 430px;
+        }
+
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .output-header h2 {
+            margin: 0;
+        }
+
+        .copy-btn {
+            border: 1px solid #a78bfa55;
+            color: #c4b5fd;
+            background: #8b5cf61a;
+            padding: 9px 13px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .output {
+            min-height: 320px;
+            padding: 20px;
+            border: 1px dashed #ffffff25;
+            border-radius: 13px;
+            color: #c3bfd3;
+            background: #ffffff05;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .output-placeholder {
+            text-align: center;
+            padding: 80px 15px;
+            color: #858198;
+        }
+
+        .output-placeholder .symbol {
+            font-size: 38px;
+            margin-bottom: 15px;
+        }
+
+        .notice {
+            margin-top: 20px;
+            color: #9692aa;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 800px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+
+            .heading {
+                margin-top: 38px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .page {
+                padding: 20px 4%;
+            }
+
+            .panel {
+                padding: 21px 17px;
+            }
+
+            .brand {
+                font-size: 19px;
+            }
+
+            .output-header {
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="page">
+
+        <nav class="topbar">
+            <a href="{{ url_for('index') }}" class="brand">
+                CreativeGenius<span> AI</span>
+            </a>
+
+            <a href="{{ url_for('dashboard') }}" class="back-link">
+                ← Dashboard
+            </a>
+        </nav>
+
+        <header class="heading">
+            <div class="eyebrow">CreativeGenius AI Studio</div>
+            <h1>Meet your <span>AI Writer.</span></h1>
+            <p>Transform simple instructions into clear, creative and engaging content.</p>
+        </header>
+
+        <section class="workspace">
+
+            <div class="panel">
+                <h2>What shall we create?</h2>
+                <p class="panel-description">
+                    Describe your idea and customize the style of your content.
+                </p>
+
+                <form id="writerForm">
+
+                    <label for="topic">Your instructions</label>
+                    <textarea
+                        id="topic"
+                        name="topic"
+                        placeholder="Example: Write a blog post about how small businesses can use social media to grow..."
+                        required
+                    ></textarea>
+
+                    <label for="contentType">Content type</label>
+                    <select id="contentType" name="contentType">
+                        <option value="Blog post">Blog post</option>
+                        <option value="Essay">Essay</option>
+                        <option value="Social media caption">Social media caption</option>
+                        <option value="Professional email">Professional email</option>
+                        <option value="Story">Story</option>
+                        <option value="Product description">Product description</option>
+                        <option value="Advertisement">Advertisement</option>
+                        <option value="Speech">Speech</option>
+                        <option value="General article">General article</option>
+                    </select>
+
+                    <label for="tone">Writing tone</label>
+                    <select id="tone" name="tone">
+                        <option value="Professional">Professional</option>
+                        <option value="Friendly">Friendly</option>
+                        <option value="Creative">Creative</option>
+                        <option value="Persuasive">Persuasive</option>
+                        <option value="Academic">Academic</option>
+                        <option value="Casual">Casual</option>
+                        <option value="Inspirational">Inspirational</option>
+                    </select>
+
+                    <label for="length">Content length</label>
+                    <select id="length" name="length">
+                        <option value="Short">Short</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="Long">Long</option>
+                    </select>
+
+                    <button type="submit" class="generate-btn">
+                        ✨ Generate Content
+                    </button>
+                </form>
+
+                <p class="notice">
+                    AI generation will become available once the AI service is connected.
+                </p>
+            </div>
+
+            <div class="panel output-panel">
+                <div class="output-header">
+                    <h2>Your creation</h2>
+                    <button type="button" class="copy-btn" id="copyBtn">
+                        Copy text
+                    </button>
+                </div>
+
+                <div class="output" id="output" aria-live="polite">
+                    <div class="output-placeholder">
+                        <div class="symbol">✦</div>
+                        <strong>Your next creation starts here.</strong>
+                        <p>Your generated content will appear in this space.</p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        const writerForm = document.getElementById("writerForm");
+        const output = document.getElementById("output");
+        const copyBtn = document.getElementById("copyBtn");
+
+        writerForm.addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            output.textContent =
+                "The AI Writer interface is ready!\n\n" +
+                "Your instructions have been collected. AI generation " +
+                "will be activated when we connect the AI service.";
+
+        });
+
+        copyBtn.addEventListener("click", async function() {
+            const text = output.innerText.trim();
+
+            if (!text || text.includes("Your next creation starts here.")) {
+                alert("There is no content to copy yet.");
+                return;
+            }
+
+            try {
+                await navigator.clipboard.writeText(text);
+                copyBtn.textContent = "Copied!";
+                setTimeout(() => {
+                    copyBtn.textContent = "Copy text";
+                }, 1800);
+            } catch (error) {
+                alert("Copying failed. Please select and copy the text manually.");
+            }
+        });
+    </script>
+</body>
+</html>
