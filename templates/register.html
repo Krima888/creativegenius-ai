@@ -1,0 +1,312 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080914">
+
+    <title>Create Account | CreativeGenius AI</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .auth-page {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .auth-visual {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 50px;
+            text-align: center;
+            background:
+                radial-gradient(circle at 50% 40%, rgba(125, 85, 255, .2), transparent 55%),
+                rgba(255,255,255,.015);
+        }
+
+        .auth-visual h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(36px, 4vw, 55px);
+            line-height: 1.15;
+            margin-bottom: 20px;
+        }
+
+        .auth-visual p {
+            color: var(--muted);
+            max-width: 400px;
+            line-height: 1.8;
+        }
+
+        .auth-symbol {
+            width: 155px;
+            height: 155px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            margin-bottom: 45px;
+            font-size: 80px;
+            color: white;
+            background: radial-gradient(circle at 35% 30%, #d2baff, #845ff1 50%, #283b9c);
+            box-shadow: 0 0 80px rgba(145, 101, 244, .4);
+            animation: coreFloat 6s ease-in-out infinite;
+        }
+
+        .auth-form-side {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 45px 25px;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 430px;
+            padding: 38px;
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            background: rgba(255,255,255,.045);
+            backdrop-filter: blur(24px);
+            box-shadow: var(--shadow);
+        }
+
+        .auth-card h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+
+        .auth-subtitle {
+            color: var(--muted);
+            font-size: 14px;
+            margin-bottom: 28px;
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 17px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 14px 15px;
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: rgba(0,0,0,.2);
+            color: white;
+            font: inherit;
+            outline: none;
+            transition: .3s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--purple);
+            box-shadow: 0 0 0 3px rgba(155,114,255,.12);
+        }
+
+        .form-group input::placeholder {
+            color: #77778f;
+        }
+
+        .auth-submit {
+            width: 100%;
+            border: none;
+            margin-top: 8px;
+        }
+
+        .auth-switch {
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+            margin-top: 23px;
+        }
+
+        .auth-switch a {
+            color: #b99cff;
+            font-weight: 700;
+        }
+
+        .flash-message {
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            background: rgba(239, 92, 120, .12);
+            border: 1px solid rgba(239, 92, 120, .25);
+            color: #ffb0c0;
+        }
+
+        .flash-message.success {
+            background: rgba(74, 210, 154, .1);
+            border-color: rgba(74, 210, 154, .25);
+            color: #91f0c6;
+        }
+
+        .auth-brand {
+            position: absolute;
+            top: 28px;
+            left: 35px;
+        }
+
+        @media(max-width: 800px) {
+            .auth-page {
+                grid-template-columns: 1fr;
+            }
+
+            .auth-visual {
+                display: none;
+            }
+
+            .auth-form-side {
+                min-height: 100vh;
+                padding: 90px 18px 35px;
+            }
+
+            .auth-card {
+                padding: 28px 23px;
+            }
+
+            .auth-brand {
+                left: 20px;
+                top: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="background-glow glow-one"></div>
+    <div class="background-glow glow-two"></div>
+
+    <a href="{{ url_for('index') }}" class="brand auth-brand">
+        <span class="brand-icon">✦</span>
+        <span>Creative<span class="brand-highlight">Genius</span> AI</span>
+    </a>
+
+    <main class="auth-page">
+
+        <section class="auth-visual">
+
+            <div class="auth-symbol">✦</div>
+
+            <h1>
+                Your imagination.<br>
+                <span class="gradient-text">Your next creation.</span>
+            </h1>
+
+            <p>
+                Join a creative workspace designed to help you
+                write, design, discover ideas and bring your
+                imagination to life.
+            </p>
+
+        </section>
+
+
+        <section class="auth-form-side">
+
+            <div class="auth-card">
+
+                <span class="eyebrow">START YOUR CREATIVE JOURNEY</span>
+
+                <h2>Create your account</h2>
+
+                <p class="auth-subtitle">
+                    Join CreativeGenius AI. It's free to get started.
+                </p>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% for category, message in messages %}
+                        <div class="flash-message {{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endwith %}
+
+                <form method="POST" action="{{ url_for('register') }}" class="auth-form">
+
+                    <div class="form-group">
+                        <label for="username">Your name</label>
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            placeholder="Enter your name"
+                            maxlength="50"
+                            autocomplete="name"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email address</label>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="you@example.com"
+                            maxlength="254"
+                            autocomplete="email"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Create password</label>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="At least 8 characters"
+                            minlength="8"
+                            maxlength="128"
+                            autocomplete="new-password"
+                            required
+                        >
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-large auth-submit">
+                        Create my free account →
+                    </button>
+
+                </form>
+
+                <p class="auth-switch">
+                    Already have an account?
+                    <a href="{{ url_for('login') }}">Log in</a>
+                </p>
+
+                <p class="auth-switch">
+                    <a href="{{ url_for('index') }}">← Back to homepage</a>
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
