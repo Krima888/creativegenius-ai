@@ -12,9 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
             margin: 0;
@@ -27,9 +25,7 @@
             font-family: 'DM Sans', sans-serif;
         }
 
-        button, input, textarea, select {
-            font: inherit;
-        }
+        button, textarea, select { font: inherit; }
 
         .page {
             max-width: 1250px;
@@ -54,9 +50,7 @@
             font-weight: 700;
         }
 
-        .brand span {
-            color: #a78bfa;
-        }
+        .brand span { color: #a78bfa; }
 
         .back-link {
             color: #c4b5fd;
@@ -64,9 +58,7 @@
             font-size: 14px;
         }
 
-        .heading {
-            margin: 55px 0 30px;
-        }
+        .heading { margin: 55px 0 30px; }
 
         .eyebrow {
             color: #a78bfa;
@@ -96,7 +88,7 @@
 
         .workspace {
             display: grid;
-            grid-template-columns: 0.9fr 1.1fr;
+            grid-template-columns: .9fr 1.1fr;
             gap: 22px;
             align-items: start;
         }
@@ -131,7 +123,7 @@
             font-weight: 700;
         }
 
-        textarea, select, input {
+        textarea, select {
             width: 100%;
             color: white;
             background: #ffffff0b;
@@ -147,7 +139,7 @@
             line-height: 1.6;
         }
 
-        textarea:focus, select:focus, input:focus {
+        textarea:focus, select:focus {
             border-color: #a78bfa;
             box-shadow: 0 0 0 3px #8b5cf626;
         }
@@ -171,14 +163,17 @@
             transition: .2s;
         }
 
-        .generate-btn:hover {
+        .generate-btn:hover:not(:disabled) {
             transform: translateY(-2px);
             box-shadow: 0 10px 30px #7c3aed55;
         }
 
-        .output-panel {
-            min-height: 430px;
+        .generate-btn:disabled {
+            opacity: .65;
+            cursor: wait;
         }
+
+        .output-panel { min-height: 430px; }
 
         .output-header {
             display: flex;
@@ -188,9 +183,7 @@
             margin-bottom: 20px;
         }
 
-        .output-header h2 {
-            margin: 0;
-        }
+        .output-header h2 { margin: 0; }
 
         .copy-btn {
             border: 1px solid #a78bfa55;
@@ -203,12 +196,17 @@
             font-weight: 700;
         }
 
+        .copy-btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
         .output {
             min-height: 320px;
             padding: 20px;
             border: 1px dashed #ffffff25;
             border-radius: 13px;
-            color: #c3bfd3;
+            color: #dedbea;
             background: #ffffff05;
             line-height: 1.8;
             white-space: pre-wrap;
@@ -233,167 +231,241 @@
             line-height: 1.6;
         }
 
-        @media (max-width: 800px) {
-            .workspace {
-                grid-template-columns: 1fr;
-            }
+        .status {
+            display: none;
+            padding: 12px 14px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
 
-            .heading {
-                margin-top: 38px;
-            }
+        .status.error {
+            display: block;
+            color: #fecaca;
+            background: #ef44441a;
+            border: 1px solid #ef444455;
+        }
+
+        .status.success {
+            display: block;
+            color: #bbf7d0;
+            background: #22c55e18;
+            border: 1px solid #22c55e44;
+        }
+
+        .status.loading {
+            display: block;
+            color: #ddd6fe;
+            background: #8b5cf61a;
+            border: 1px solid #8b5cf644;
+        }
+
+        @media (max-width: 800px) {
+            .workspace { grid-template-columns: 1fr; }
+            .heading { margin-top: 38px; }
         }
 
         @media (max-width: 480px) {
-            .page {
-                padding: 20px 4%;
-            }
-
-            .panel {
-                padding: 21px 17px;
-            }
-
-            .brand {
-                font-size: 19px;
-            }
-
-            .output-header {
-                align-items: flex-start;
-            }
+            .page { padding: 20px 4%; }
+            .panel { padding: 21px 17px; }
+            .brand { font-size: 19px; }
+            .output-header { align-items: flex-start; }
         }
     </style>
 </head>
 
 <body>
-    <main class="page">
+<main class="page">
 
-        <nav class="topbar">
-            <a href="{{ url_for('index') }}" class="brand">
-                CreativeGenius<span> AI</span>
-            </a>
+    <nav class="topbar">
+        <a href="{{ url_for('index') }}" class="brand">
+            CreativeGenius<span> AI</span>
+        </a>
 
-            <a href="{{ url_for('dashboard') }}" class="back-link">
-                ← Dashboard
-            </a>
-        </nav>
+        <a href="{{ url_for('dashboard') }}" class="back-link">
+            ← Dashboard
+        </a>
+    </nav>
 
-        <header class="heading">
-            <div class="eyebrow">CreativeGenius AI Studio</div>
-            <h1>Meet your <span>AI Writer.</span></h1>
-            <p>Transform simple instructions into clear, creative and engaging content.</p>
-        </header>
+    <header class="heading">
+        <div class="eyebrow">CreativeGenius AI Studio</div>
+        <h1>Meet your <span>AI Writer.</span></h1>
+        <p>Transform simple instructions into clear, creative and engaging content.</p>
+    </header>
 
-        <section class="workspace">
+    <section class="workspace">
 
-            <div class="panel">
-                <h2>What shall we create?</h2>
-                <p class="panel-description">
-                    Describe your idea and customize the style of your content.
-                </p>
+        <div class="panel">
+            <h2>What shall we create?</h2>
+            <p class="panel-description">
+                Describe your idea and customize your content.
+            </p>
 
-                <form id="writerForm">
+            <div id="status" class="status" role="status" aria-live="polite"></div>
 
-                    <label for="topic">Your instructions</label>
-                    <textarea
-                        id="topic"
-                        name="topic"
-                        placeholder="Example: Write a blog post about how small businesses can use social media to grow..."
-                        required
-                    ></textarea>
+            <form id="writerForm">
 
-                    <label for="contentType">Content type</label>
-                    <select id="contentType" name="contentType">
-                        <option value="Blog post">Blog post</option>
-                        <option value="Essay">Essay</option>
-                        <option value="Social media caption">Social media caption</option>
-                        <option value="Professional email">Professional email</option>
-                        <option value="Story">Story</option>
-                        <option value="Product description">Product description</option>
-                        <option value="Advertisement">Advertisement</option>
-                        <option value="Speech">Speech</option>
-                        <option value="General article">General article</option>
-                    </select>
+                <label for="topic">Your instructions</label>
+                <textarea
+                    id="topic"
+                    name="topic"
+                    maxlength="5000"
+                    placeholder="Example: Write a blog post about how small businesses can use social media to grow..."
+                    required
+                ></textarea>
 
-                    <label for="tone">Writing tone</label>
-                    <select id="tone" name="tone">
-                        <option value="Professional">Professional</option>
-                        <option value="Friendly">Friendly</option>
-                        <option value="Creative">Creative</option>
-                        <option value="Persuasive">Persuasive</option>
-                        <option value="Academic">Academic</option>
-                        <option value="Casual">Casual</option>
-                        <option value="Inspirational">Inspirational</option>
-                    </select>
+                <label for="contentType">Content type</label>
+                <select id="contentType" name="contentType">
+                    <option>Blog post</option>
+                    <option>Essay</option>
+                    <option>Social media caption</option>
+                    <option>Professional email</option>
+                    <option>Story</option>
+                    <option>Product description</option>
+                    <option>Advertisement</option>
+                    <option>Speech</option>
+                    <option>General article</option>
+                </select>
 
-                    <label for="length">Content length</label>
-                    <select id="length" name="length">
-                        <option value="Short">Short</option>
-                        <option value="Medium" selected>Medium</option>
-                        <option value="Long">Long</option>
-                    </select>
+                <label for="tone">Writing tone</label>
+                <select id="tone" name="tone">
+                    <option>Professional</option>
+                    <option>Friendly</option>
+                    <option>Creative</option>
+                    <option>Persuasive</option>
+                    <option>Academic</option>
+                    <option>Casual</option>
+                    <option>Inspirational</option>
+                </select>
 
-                    <button type="submit" class="generate-btn">
-                        ✨ Generate Content
-                    </button>
-                </form>
+                <label for="length">Content length</label>
+                <select id="length" name="length">
+                    <option>Short</option>
+                    <option selected>Medium</option>
+                    <option>Long</option>
+                </select>
 
-                <p class="notice">
-                    AI generation will become available once the AI service is connected.
-                </p>
+                <button type="submit" class="generate-btn" id="generateBtn">
+                    ✨ Generate Content
+                </button>
+            </form>
+
+            <p class="notice">
+                Your generated content is automatically saved to your projects.
+            </p>
+        </div>
+
+        <div class="panel output-panel">
+
+            <div class="output-header">
+                <h2>Your creation</h2>
+                <button type="button" class="copy-btn" id="copyBtn" disabled>
+                    Copy text
+                </button>
             </div>
 
-            <div class="panel output-panel">
-                <div class="output-header">
-                    <h2>Your creation</h2>
-                    <button type="button" class="copy-btn" id="copyBtn">
-                        Copy text
-                    </button>
-                </div>
-
-                <div class="output" id="output" aria-live="polite">
-                    <div class="output-placeholder">
-                        <div class="symbol">✦</div>
-                        <strong>Your next creation starts here.</strong>
-                        <p>Your generated content will appear in this space.</p>
-                    </div>
+            <div class="output" id="output" aria-live="polite">
+                <div class="output-placeholder">
+                    <div class="symbol">✦</div>
+                    <strong>Your next creation starts here.</strong>
+                    <p>Your generated content will appear here.</p>
                 </div>
             </div>
 
-        </section>
-    </main>
+        </div>
 
-    <script>
-        const writerForm = document.getElementById("writerForm");
-        const output = document.getElementById("output");
-        const copyBtn = document.getElementById("copyBtn");
+    </section>
+</main>
 
-        writerForm.addEventListener("submit", function(event) {
-            event.preventDefault();
+<script>
+    const writerForm = document.getElementById("writerForm");
+    const output = document.getElementById("output");
+    const statusBox = document.getElementById("status");
+    const generateBtn = document.getElementById("generateBtn");
+    const copyBtn = document.getElementById("copyBtn");
 
-            output.textContent =
-                "The AI Writer interface is ready!\n\n" +
-                "Your instructions have been collected. AI generation " +
-                "will be activated when we connect the AI service.";
+    function showStatus(message, type) {
+        statusBox.textContent = message;
+        statusBox.className = "status " + type;
+    }
 
-        });
+    writerForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
 
-        copyBtn.addEventListener("click", async function() {
-            const text = output.innerText.trim();
+        const topic = document.getElementById("topic").value.trim();
 
-            if (!text || text.includes("Your next creation starts here.")) {
-                alert("There is no content to copy yet.");
-                return;
+        if (!topic) {
+            showStatus("Please enter your instructions first.", "error");
+            return;
+        }
+
+        generateBtn.disabled = true;
+        generateBtn.textContent = "✨ Creating your content...";
+        copyBtn.disabled = true;
+
+        output.textContent = "CreativeGenius AI is working on your creation. Please wait...";
+        showStatus("Connecting to the AI engine...", "loading");
+
+        try {
+            const response = await fetch("/api/ai-writer", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    topic: topic,
+                    contentType: document.getElementById("contentType").value,
+                    tone: document.getElementById("tone").value,
+                    length: document.getElementById("length").value
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.error || "Content generation failed.");
             }
 
-            try {
-                await navigator.clipboard.writeText(text);
-                copyBtn.textContent = "Copied!";
-                setTimeout(() => {
-                    copyBtn.textContent = "Copy text";
-                }, 1800);
-            } catch (error) {
-                alert("Copying failed. Please select and copy the text manually.");
-            }
-        });
-    </script>
+            output.textContent = result.content;
+            copyBtn.disabled = false;
+
+            showStatus(
+                result.message || "Your content was generated successfully!",
+                "success"
+            );
+
+        } catch (error) {
+            output.textContent = "Your content could not be generated.";
+            showStatus(error.message, "error");
+
+        } finally {
+            generateBtn.disabled = false;
+            generateBtn.textContent = "✨ Generate Content";
+        }
+    });
+
+    copyBtn.addEventListener("click", async function() {
+        const text = output.innerText.trim();
+
+        if (!text) return;
+
+        try {
+            await navigator.clipboard.writeText(text);
+            copyBtn.textContent = "Copied!";
+
+            setTimeout(() => {
+                copyBtn.textContent = "Copy text";
+            }, 1800);
+
+        } catch (error) {
+            showStatus(
+                "Copy failed. Please select and copy the text manually.",
+                "error"
+            );
+        }
+    });
+</script>
+
 </body>
 </html>
