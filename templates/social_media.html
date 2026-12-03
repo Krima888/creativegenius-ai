@@ -1,0 +1,339 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080812">
+    <title>Social Media Studio | CreativeGenius AI</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #080812;
+            color: #f5f3ff;
+            font-family: Arial, sans-serif;
+        }
+
+        .studio {
+            width: min(900px, 92%);
+            margin: 35px auto;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 35px;
+        }
+
+        .brand {
+            color: #b69cff;
+            font-weight: 800;
+            font-size: 20px;
+            text-decoration: none;
+        }
+
+        .back {
+            color: #c9baff;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .heading { margin-bottom: 28px; }
+
+        .heading h1 {
+            font-size: clamp(28px, 5vw, 42px);
+            margin: 0 0 12px;
+        }
+
+        .heading p {
+            color: #aaa6bd;
+            line-height: 1.6;
+        }
+
+        .panel {
+            background: rgba(255,255,255,0.045);
+            border: 1px solid rgba(177,145,255,0.2);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 15px 50px rgba(0,0,0,.2);
+        }
+
+        .field { margin-bottom: 20px; }
+
+        label {
+            display: block;
+            margin-bottom: 9px;
+            font-weight: 700;
+            font-size: 14px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 14px;
+            border-radius: 11px;
+            border: 1px solid #39334e;
+            background: #11101e;
+            color: white;
+            font: inherit;
+            outline: none;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #a78bfa;
+            box-shadow: 0 0 0 3px rgba(167,139,250,.12);
+        }
+
+        textarea {
+            min-height: 125px;
+            resize: vertical;
+        }
+
+        .two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .generate {
+            width: 100%;
+            padding: 16px;
+            border: 0;
+            border-radius: 12px;
+            background: linear-gradient(100deg, #7955ef, #b14ee8);
+            color: white;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .generate:disabled {
+            opacity: .6;
+            cursor: wait;
+        }
+
+        .status {
+            color: #c5b6ff;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .result-panel {
+            display: none;
+            margin-top: 25px;
+        }
+
+        .result-panel h2 {
+            font-size: 20px;
+            margin-top: 0;
+        }
+
+        #output {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            line-height: 1.8;
+            color: #e8e2ff;
+            background: #100f1d;
+            border: 1px solid #39334e;
+            border-radius: 12px;
+            padding: 18px;
+            min-height: 120px;
+        }
+
+        .copy {
+            margin-top: 14px;
+            padding: 12px 20px;
+            border: 1px solid #9c7aff;
+            border-radius: 10px;
+            background: transparent;
+            color: white;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        @media(max-width: 600px) {
+            .studio { margin: 22px auto; }
+            .panel { padding: 18px; }
+            .two-columns { grid-template-columns: 1fr; gap: 0; }
+            .topbar { margin-bottom: 25px; }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="studio">
+
+        <nav class="topbar">
+            <a class="brand" href="{{ url_for('dashboard') }}">
+                CreativeGenius AI
+            </a>
+            <a class="back" href="{{ url_for('dashboard') }}">
+                ← Dashboard
+            </a>
+        </nav>
+
+        <header class="heading">
+            <h1>Social Media Studio ✨</h1>
+            <p>
+                Create engaging social media content for your audience.
+                Choose a platform, describe your idea and let AI do the writing.
+            </p>
+        </header>
+
+        <section class="panel">
+            <form id="socialForm">
+
+                <div class="field">
+                    <label for="platform">Social media platform</label>
+                    <select id="platform" required>
+                        <option value="Instagram">Instagram</option>
+                        <option value="TikTok">TikTok</option>
+                        <option value="Facebook">Facebook</option>
+                        <option value="X (Twitter)">X (Twitter)</option>
+                        <option value="LinkedIn">LinkedIn</option>
+                        <option value="YouTube">YouTube</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="contentType">What do you want to create?</label>
+                    <select id="contentType" required>
+                        <option value="Caption">Social media caption</option>
+                        <option value="Promotional post">Promotional post</option>
+                        <option value="Product advertisement">Product advertisement</option>
+                        <option value="Educational post">Educational post</option>
+                        <option value="Motivational post">Motivational post</option>
+                        <option value="Hashtag ideas">Hashtag ideas</option>
+                        <option value="Content announcement">Content announcement</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="topic">Describe your content idea</label>
+                    <textarea
+                        id="topic"
+                        maxlength="3000"
+                        placeholder="Example: Promote my new clothing business and encourage people to shop..."
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="two-columns">
+                    <div class="field">
+                        <label for="tone">Writing style</label>
+                        <select id="tone">
+                            <option value="Engaging">Engaging</option>
+                            <option value="Professional">Professional</option>
+                            <option value="Funny">Funny</option>
+                            <option value="Persuasive">Persuasive</option>
+                            <option value="Friendly">Friendly</option>
+                            <option value="Inspirational">Inspirational</option>
+                            <option value="Trendy">Trendy</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="length">Content length</label>
+                        <select id="length">
+                            <option value="Short">Short</option>
+                            <option value="Medium">Medium</option>
+                            <option value="Long">Long</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button class="generate" id="generateBtn" type="submit">
+                    ✨ Generate Social Media Content
+                </button>
+
+                <p class="status" id="status" aria-live="polite"></p>
+            </form>
+        </section>
+
+        <section class="panel result-panel" id="resultPanel">
+            <h2>Your generated content</h2>
+            <div id="output"></div>
+            <button class="copy" id="copyBtn" type="button">
+                Copy Content
+            </button>
+        </section>
+
+    </main>
+
+    <script>
+        const form = document.getElementById("socialForm");
+        const generateBtn = document.getElementById("generateBtn");
+        const statusText = document.getElementById("status");
+        const resultPanel = document.getElementById("resultPanel");
+        const output = document.getElementById("output");
+        const copyBtn = document.getElementById("copyBtn");
+
+        form.addEventListener("submit", async function(event) {
+            event.preventDefault();
+
+            const data = {
+                platform: document.getElementById("platform").value,
+                contentType: document.getElementById("contentType").value,
+                topic: document.getElementById("topic").value.trim(),
+                tone: document.getElementById("tone").value,
+                length: document.getElementById("length").value
+            };
+
+            if (!data.topic) {
+                statusText.textContent = "Please describe your content idea.";
+                return;
+            }
+
+            generateBtn.disabled = true;
+            generateBtn.textContent = "Generating...";
+            statusText.textContent = "Your AI content is being created...";
+            resultPanel.style.display = "none";
+
+            try {
+                const response = await fetch("/api/social-media", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok || !result.success) {
+                    throw new Error(result.error || "Content generation failed.");
+                }
+
+                output.textContent = result.content;
+                resultPanel.style.display = "block";
+                statusText.textContent = result.message || "Content generated successfully!";
+
+            } catch (error) {
+                statusText.textContent = error.message || "Something went wrong. Please try again.";
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.textContent = "✨ Generate Social Media Content";
+            }
+        });
+
+        copyBtn.addEventListener("click", async function() {
+            try {
+                await navigator.clipboard.writeText(output.textContent);
+                copyBtn.textContent = "Copied!";
+                setTimeout(() => {
+                    copyBtn.textContent = "Copy Content";
+                }, 1800);
+            } catch {
+                statusText.textContent = "Copy failed. Please select and copy the text manually.";
+            }
+        });
+    </script>
+</body>
+</html>
