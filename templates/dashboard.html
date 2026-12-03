@@ -1,0 +1,404 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080811">
+    <title>Dashboard | CreativeGenius AI</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        body {
+            min-height: 100vh;
+            background: #080811;
+            color: #f8f7ff;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .dashboard {
+            max-width: 1450px;
+            margin: auto;
+            padding: 30px 5%;
+        }
+
+        .dash-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            padding: 15px 0 25px;
+            border-bottom: 1px solid rgba(255,255,255,.1);
+        }
+
+        .brand {
+            color: white;
+            text-decoration: none;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 23px;
+            font-weight: 700;
+        }
+
+        .brand span {
+            color: #a78bfa;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .nav-actions a {
+            color: #c4c0d5;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .nav-actions a:hover {
+            color: #a78bfa;
+        }
+
+        .logout {
+            padding: 10px 17px;
+            border: 1px solid rgba(167,139,250,.4);
+            border-radius: 10px;
+        }
+
+        .welcome {
+            padding: 55px 0 35px;
+        }
+
+        .eyebrow {
+            color: #a78bfa;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .welcome h1 {
+            margin: 12px 0;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(32px, 5vw, 52px);
+            line-height: 1.15;
+        }
+
+        .welcome h1 span {
+            background: linear-gradient(100deg, #a78bfa, #60a5fa, #67e8f9);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .welcome p {
+            color: #aaa8bd;
+            line-height: 1.7;
+            max-width: 650px;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            gap: 15px;
+            margin: 35px 0 20px;
+        }
+
+        .section-heading h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 25px;
+            margin: 0;
+        }
+
+        .section-heading p {
+            color: #9692aa;
+            font-size: 13px;
+            margin: 7px 0 0;
+        }
+
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .tool-card {
+            position: relative;
+            min-height: 205px;
+            padding: 25px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,.1);
+            border-radius: 19px;
+            background: linear-gradient(145deg, rgba(30,27,53,.9), rgba(15,16,30,.9));
+            transition: transform .25s, border-color .25s;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(167,139,250,.55);
+        }
+
+        .tool-icon {
+            display: grid;
+            place-items: center;
+            width: 47px;
+            height: 47px;
+            margin-bottom: 22px;
+            border-radius: 14px;
+            background: rgba(139,92,246,.17);
+            font-size: 23px;
+        }
+
+        .tool-card h3 {
+            margin: 0 0 9px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 19px;
+        }
+
+        .tool-card p {
+            margin: 0;
+            color: #aaa8bd;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .coming-soon {
+            display: inline-block;
+            margin-top: 16px;
+            padding: 5px 9px;
+            border-radius: 20px;
+            color: #c4b5fd;
+            background: rgba(139,92,246,.13);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+        }
+
+        .projects-section {
+            margin-top: 55px;
+        }
+
+        .project-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .project-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            padding: 18px 20px;
+            border: 1px solid rgba(255,255,255,.09);
+            border-radius: 13px;
+            background: rgba(255,255,255,.035);
+        }
+
+        .project-item h3 {
+            margin: 0 0 5px;
+            font-size: 15px;
+        }
+
+        .project-item p {
+            margin: 0;
+            color: #9692aa;
+            font-size: 12px;
+        }
+
+        .empty-state {
+            padding: 35px 20px;
+            text-align: center;
+            border: 1px dashed rgba(255,255,255,.17);
+            border-radius: 16px;
+            color: #aaa8bd;
+        }
+
+        .empty-state .empty-icon {
+            font-size: 35px;
+            margin-bottom: 12px;
+        }
+
+        .empty-state h3 {
+            color: white;
+            margin: 0 0 8px;
+        }
+
+        .dash-footer {
+            margin-top: 65px;
+            padding: 22px 0;
+            border-top: 1px solid rgba(255,255,255,.1);
+            color: #77748b;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        @media (max-width: 850px) {
+            .tool-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 560px) {
+            .dashboard { padding: 20px 5%; }
+            .dash-nav { align-items: flex-start; }
+            .brand { font-size: 19px; }
+            .nav-actions { gap: 12px; }
+            .nav-actions a { font-size: 12px; }
+            .logout { padding: 8px 10px; }
+            .welcome { padding: 40px 0 20px; }
+            .tool-grid { grid-template-columns: 1fr; }
+            .tool-card { min-height: 175px; }
+            .section-heading h2 { font-size: 22px; }
+            .project-item { align-items: flex-start; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .tool-card { transition: none; }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="dashboard">
+
+        <nav class="dash-nav">
+            <a href="{{ url_for('index') }}" class="brand">
+                CreativeGenius<span> AI</span>
+            </a>
+
+            <div class="nav-actions">
+                <a href="{{ url_for('index') }}">Home</a>
+                <a href="{{ url_for('logout') }}" class="logout">Log out ↗</a>
+            </div>
+        </nav>
+
+        <section class="welcome">
+            <div class="eyebrow">Your creative workspace</div>
+
+            <h1>Welcome back, <span>{{ username }}</span>.</h1>
+
+            <p>
+                Your ideas deserve to become something extraordinary.
+                Explore your creative tools and bring your next big idea to life.
+            </p>
+        </section>
+
+        <section>
+            <div class="section-heading">
+                <div>
+                    <h2>Your AI Studio</h2>
+                    <p>Your creative tools, all in one place.</p>
+                </div>
+            </div>
+
+            <div class="tool-grid">
+
+                <article class="tool-card">
+                    <div class="tool-icon">✍️</div>
+                    <h3>AI Writer</h3>
+                    <p>Create articles, essays, stories, emails and professional content.</p>
+                    <span class="coming-soon">Coming soon</span>
+                </article>
+
+                <article class="tool-card">
+                    <div class="tool-icon">📱</div>
+                    <h3>Social Media Studio</h3>
+                    <p>Generate captions, posts, hashtags and content ideas for social platforms.</p>
+                    <span class="coming-soon">Coming soon</span>
+                </article>
+
+                <article class="tool-card">
+                    <div class="tool-icon">🎨</div>
+                    <h3>AI Image Studio</h3>
+                    <p>Turn written ideas into beautiful visual concepts and artwork.</p>
+                    <span class="coming-soon">Coming soon</span>
+                </article>
+
+                <article class="tool-card">
+                    <div class="tool-icon">🪄</div>
+                    <h3>AI Text Editor</h3>
+                    <p>Rewrite, improve, summarize and polish your writing.</p>
+                    <span class="coming-soon">Coming soon</span>
+                </article>
+
+                <article class="tool-card">
+                    <div class="tool-icon">💡</div>
+                    <h3>Topic Generator</h3>
+                    <p>Discover fresh ideas, creative angles and inspiration for your next project.</p>
+                    <span class="coming-soon">Coming soon</span>
+                </article>
+
+                <article class="tool-card">
+                    <div class="tool-icon">📅</div>
+                    <h3>Content Planner</h3>
+                    <p>Organize your ideas and plan your publishing schedule.</p>
+                    <span class="coming-soon">Coming soon</span>
+                </article>
+
+                <article class="tool-card">
+                    <div class="tool-icon">🚀</div>
+                    <h3>SEO Assistant</h3>
+                    <p>Generate keywords, improve titles and optimize content for search.</p>
+                    <span class="coming-soon">Coming soon</span>
+                </article>
+
+                <article class="tool-card">
+                    <div class="tool-icon">📚</div>
+                    <h3>Study Assistant</h3>
+                    <p>Break down difficult topics, create revision notes and explain concepts.</p>
+                    <span class="coming-soon">Coming soon</span>
+                </article>
+
+                <article class="tool-card">
+                    <div class="tool-icon">✨</div>
+                    <h3>Creative Assistant</h3>
+                    <p>Brainstorm, explore possibilities and develop your ideas with AI.</p>
+                    <span class="coming-soon">Coming soon</span>
+                </article>
+
+            </div>
+        </section>
+
+        <section class="projects-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Your Recent Projects</h2>
+                    <p>Your saved creative work will appear here.</p>
+                </div>
+            </div>
+
+            {% if projects %}
+                <div class="project-list">
+                    {% for project in projects %}
+                        <article class="project-item">
+                            <div>
+                                <h3>{{ project.title }}</h3>
+                                <p>{{ project.project_type or 'Creative project' }}</p>
+                            </div>
+                            <p>{{ project.updated_at }}</p>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">🌌</div>
+                    <h3>Your creative journey starts here</h3>
+                    <p>You haven't saved any projects yet. Your future creations will appear here.</p>
+                </div>
+            {% endif %}
+        </section>
+
+        <footer class="dash-footer">
+            © 2026 CreativeGenius AI. Create without limits.
+        </footer>
+
+    </main>
+</body>
+</html>
