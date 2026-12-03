@@ -1,27 +1,27 @@
 
 import os
+import re
 import sqlite3
-from pathlib import Path
-from functools import wraps
+import secrets
+import logging
 from datetime import timedelta
+from functools import wraps
 
 from flask import (
     Flask, render_template, request, redirect,
-    url_for, session, flash, g, jsonify
+    url_for, session, flash, jsonify
 )
-
 from werkzeug.security import generate_password_hash, check_password_hash
-
 from google import genai
 from google.genai import types
 
 
 # =========================================================
-# APPLICATION CONFIGURATION
+# APP CONFIGURATION
 # =========================================================
 
-BASE_DIR = Path(__file__).resolve().parent
-DATABASE = BASE_DIR / "creativegenius.db"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATABASE = os.path.join(BASE_DIR, "creativegenius.db")
 
 app = Flask(
     __name__,
@@ -29,17 +29,20 @@ app = Flask(
     static_folder="static"
 )
 
-app.secret_key = os.environ.get(
-    "SECRET_KEY",
-    "development-key-change-before-deployment"
-)
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
-    PERMANENT_SESSION_LIFETIME=timedelta(days=7)
+    PERMANENT_SESSION_LIFETIME=timedelta(days=7),
+    MAX_CONTENT_LENGTH=5 * 1024 * 1024
 )
+
+logging.basicConfig(level=logging.INFO)
+
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
 
 
 # =========================================================
@@ -47,67 +50,59 @@ app.config.update(
 # =========================================================
 
 def get_db():
-    if "db" not in g:
-        g.db = sqlite3.connect(DATABASE)
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
-
-    return g.db
-
-
-@app.teardown_appcontext
-def close_db(exception=None):
-    db = g.pop("db", None)
-
-    if db is not None:
-        db.close()
+    conn = sqlite3.connect(DATABASE, timeout=20)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
 
 
 def initialize_database():
-    with sqlite3.connect(DATABASE) as db:
+    conn = get_db()
 
-        db.execute("PRAGMA foreign_keys = ON")
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
 
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE,
-                password_hash TEXT NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS projects (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            content TEXT NOT NULL,
+            project_type TEXT DEFAULT 'General',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
 
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS projects (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                title TEXT NOT NULL,
-                content TEXT NOT NULL,
-                project_type TEXT NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id)
-                    REFERENCES users(id)
-                    ON DELETE CASCADE
-            )
-        """)
-
-        db.commit()
+    conn.commit()
+    conn.close()
 
 
 initialize_database()
 
 
 # =========================================================
-# LOGIN PROTECTION
+# AUTHENTICATION
 # =========================================================
 
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
-
         if not session.get("user_id"):
+            if request.path.startswith("/api/"):
+                return jsonify({
+                    "success": False,
+                    "error": "Please log in to use this studio."
+                }), 401
+
             flash("Please log in to continue.")
             return redirect(url_for("login"))
 
@@ -117,90 +112,176 @@ def login_required(view):
 
 
 # =========================================================
+# GEMINI AI ENGINE
+# =========================================================
+
+def generate_ai_content(prompt, max_tokens=3000):
+    if not GEMINI_API_KEY:
+        raise RuntimeError(
+            "The AI service is not configured. Please add GEMINI_API_KEY "
+            "in your Render environment variables."
+        )
+
+    client = genai.Client(api_key=GEMINI_API_KEY)
+
+    try:
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                temperature=0.8,
+                max_output_tokens=max_tokens
+            )
+        )
+
+        result = (response.text or "").strip()
+
+        if not result:
+            raise RuntimeError(
+                "The AI returned an empty response. Please try again."
+            )
+
+        return result
+
+    finally:
+        close_method = getattr(client, "close", None)
+        if callable(close_method):
+            close_method()
+
+
+# =========================================================
+# PROJECT MANAGEMENT
+# =========================================================
+
+def save_project(user_id, title, content, project_type):
+    conn = get_db()
+
+    conn.execute("""
+        INSERT INTO projects
+        (user_id, title, content, project_type)
+        VALUES (?, ?, ?, ?)
+    """, (
+        user_id,
+        title[:150],
+        content,
+        project_type
+    ))
+
+    conn.commit()
+    conn.close()
+
+
+def get_user_projects(user_id, limit=10):
+    conn = get_db()
+
+    projects = conn.execute("""
+        SELECT id, title, content, project_type,
+               created_at, updated_at
+        FROM projects
+        WHERE user_id = ?
+        ORDER BY created_at DESC
+        LIMIT ?
+    """, (user_id, limit)).fetchall()
+
+    conn.close()
+    return projects
+
+
+# =========================================================
 # HOME PAGE
 # =========================================================
 
 @app.route("/")
 def index():
+    if session.get("user_id"):
+        return redirect(url_for("dashboard"))
+
     return render_template("index.html")
 
 
 # =========================================================
-# USER REGISTRATION
+# REGISTRATION
 # =========================================================
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    if session.get("user_id"):
+        return redirect(url_for("dashboard"))
 
     if request.method == "POST":
+        username = (request.form.get("username") or "").strip()
+        email = (request.form.get("email") or "").strip().lower()
+        password = request.form.get("password") or ""
 
-        username = request.form.get("username", "").strip()
-        email = request.form.get("email", "").strip().lower()
-        password = request.form.get("password", "")
-
-        if not username or len(username) > 50:
-            flash("Enter a valid username.")
+        if len(username) < 2:
+            flash("Your username must contain at least 2 characters.")
             return render_template("register.html")
 
-        if not email or len(email) > 254 or "@" not in email:
-            flash("Enter a valid email address.")
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+            flash("Please enter a valid email address.")
             return render_template("register.html")
 
-        if len(password) < 8 or len(password) > 128:
-            flash("Your password must contain between 8 and 128 characters.")
+        if len(password) < 8:
+            flash("Your password must contain at least 8 characters.")
             return render_template("register.html")
 
         password_hash = generate_password_hash(password)
 
-        try:
-            db = get_db()
+        conn = get_db()
 
-            db.execute(
-                """
+        try:
+            cursor = conn.execute("""
                 INSERT INTO users (username, email, password_hash)
                 VALUES (?, ?, ?)
-                """,
-                (username, email, password_hash)
-            )
+            """, (username, email, password_hash))
 
-            db.commit()
-
-            flash("Account created successfully. Please log in.")
-            return redirect(url_for("login"))
+            user_id = cursor.lastrowid
+            conn.commit()
 
         except sqlite3.IntegrityError:
+            conn.close()
             flash("An account with that email already exists.")
+            return render_template("register.html")
+
+        conn.close()
+
+        session.clear()
+        session["user_id"] = user_id
+        session["username"] = username
+        session.permanent = True
+
+        flash("Your account has been created successfully.")
+        return redirect(url_for("dashboard"))
 
     return render_template("register.html")
 
 
 # =========================================================
-# USER LOGIN
+# LOGIN
 # =========================================================
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    if session.get("user_id"):
+        return redirect(url_for("dashboard"))
 
     if request.method == "POST":
+        email = (request.form.get("email") or "").strip().lower()
+        password = request.form.get("password") or ""
 
-        email = request.form.get("email", "").strip().lower()
-        password = request.form.get("password", "")
+        conn = get_db()
 
-        db = get_db()
+        user = conn.execute("""
+            SELECT * FROM users WHERE email = ?
+        """, (email,)).fetchone()
 
-        user = db.execute(
-            "SELECT * FROM users WHERE email = ?",
-            (email,)
-        ).fetchone()
+        conn.close()
 
-        if user and check_password_hash(
-            user["password_hash"], password
-        ):
-
+        if user and check_password_hash(user["password_hash"], password):
             session.clear()
-            session.permanent = True
             session["user_id"] = user["id"]
             session["username"] = user["username"]
+            session.permanent = True
 
             return redirect(url_for("dashboard"))
 
@@ -210,35 +291,22 @@ def login():
 
 
 # =========================================================
-# USER DASHBOARD
+# DASHBOARD
 # =========================================================
 
 @app.route("/dashboard")
 @login_required
 def dashboard():
-
-    db = get_db()
-
-    projects = db.execute(
-        """
-        SELECT *
-        FROM projects
-        WHERE user_id = ?
-        ORDER BY created_at DESC
-        LIMIT 10
-        """,
-        (session["user_id"],)
-    ).fetchall()
+    projects = get_user_projects(session["user_id"], limit=10)
 
     return render_template(
         "dashboard.html",
-        username=session.get("username"),
         projects=projects
     )
 
 
 # =========================================================
-# AI WRITER PAGE
+# AI WRITER STUDIO
 # =========================================================
 
 @app.route("/ai-writer")
@@ -247,157 +315,96 @@ def ai_writer():
     return render_template("ai_writer.html")
 
 
-# =========================================================
-# AI WRITER GENERATION API
-# =========================================================
-
 @app.route("/api/ai-writer", methods=["POST"])
 @login_required
-def generate_ai_writer():
+def api_ai_writer():
+    data = request.get_json(silent=True) or request.form
 
-    data = request.get_json(silent=True) or {}
+    topic = (
+        data.get("prompt")
+        or data.get("topic")
+        or data.get("instructions")
+        or ""
+    ).strip()
 
-    topic = str(data.get("topic", "")).strip()
-    content_type = str(data.get("contentType", "")).strip()
-    tone = str(data.get("tone", "")).strip()
-    length = str(data.get("length", "")).strip()
+    content_type = (
+        data.get("contentType")
+        or data.get("content_type")
+        or data.get("writingType")
+        or "General content"
+    ).strip()
 
-    allowed_types = [
-        "Blog post",
-        "Essay",
-        "Social media caption",
-        "Professional email",
-        "Story",
-        "Product description",
-        "Advertisement",
-        "Speech",
-        "General article"
-    ]
+    tone = (data.get("tone") or "Engaging").strip()
+    length = (data.get("length") or "Medium").strip()
 
-    allowed_tones = [
-        "Professional",
-        "Friendly",
-        "Creative",
-        "Persuasive",
-        "Academic",
-        "Casual",
-        "Inspirational"
-    ]
-
-    allowed_lengths = ["Short", "Medium", "Long"]
-
-    if not topic or len(topic) > 5000:
+    if not topic:
         return jsonify({
             "success": False,
-            "error": "Enter a topic of up to 5000 characters."
+            "error": "Please enter what you want the AI to write."
         }), 400
 
-    if content_type not in allowed_types:
+    if len(topic) > 10000:
         return jsonify({
             "success": False,
-            "error": "Invalid content type."
+            "error": "Your instructions are too long. Please shorten them."
         }), 400
-
-    if tone not in allowed_tones or length not in allowed_lengths:
-        return jsonify({
-            "success": False,
-            "error": "Invalid writing settings."
-        }), 400
-
-    api_key = os.environ.get("GEMINI_API_KEY")
-
-    if not api_key:
-        return jsonify({
-            "success": False,
-            "error": "AI service is not configured. Please contact the administrator."
-        }), 503
-
-    word_targets = {
-        "Short": "150–250 words",
-        "Medium": "400–600 words",
-        "Long": "800–1200 words"
-    }
 
     prompt = f"""
-You are CreativeGenius AI, an expert professional writer.
+You are CreativeGenius AI, a professional writing assistant.
 
-Create original, high-quality content using the following instructions.
+Create excellent original content using these instructions.
 
-Topic: {topic}
-Content type: {content_type}
-Writing tone: {tone}
-Desired length: {word_targets[length]}
+CONTENT TYPE:
+{content_type}
 
-Instructions:
-- Write clearly and naturally.
-- Organize the content appropriately.
-- Make it useful and engaging.
-- Avoid unnecessary introductions about being an AI.
-- Return the finished content.
+USER'S REQUEST:
+{topic}
+
+TONE:
+{tone}
+
+LENGTH:
+{length}
+
+Writing requirements:
+- Follow the user's instructions carefully.
+- Make the writing clear, useful and engaging.
+- Use appropriate headings and paragraphs where necessary.
+- Avoid unnecessary introductions and repetitive wording.
+- Do not mention that you are an AI.
+- Return the finished content only.
 """
 
-    client = None
-
     try:
+        generated = generate_ai_content(prompt, max_tokens=4000)
 
-        client = genai.Client(api_key=api_key)
-
-        response = client.models.generate_content(
-            model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                temperature=0.7,
-                max_output_tokens=3000
-            )
+        title = topic[:90]
+        save_project(
+            session["user_id"],
+            title,
+            generated,
+            "AI Writer"
         )
-
-        generated_text = (response.text or "").strip()
-
-        if not generated_text:
-            return jsonify({
-                "success": False,
-                "error": "The AI returned an empty response. Please try again."
-            }), 502
-
-        db = get_db()
-
-        db.execute(
-            """
-            INSERT INTO projects
-                (user_id, title, content, project_type)
-            VALUES (?, ?, ?, ?)
-            """,
-            (
-                session["user_id"],
-                topic[:75],
-                generated_text,
-                "AI Writer"
-            )
-        )
-
-        db.commit()
 
         return jsonify({
             "success": True,
-            "content": generated_text,
-            "message": "Your content has been generated and saved!"
+            "content": generated,
+            "result": generated,
+            "message": "Your content has been generated and saved."
         })
 
-    except Exception:
+    except Exception as error:
         app.logger.exception("AI Writer generation failed")
 
         return jsonify({
             "success": False,
-            "error": "Content generation failed. Please try again."
-        }), 502
-
-    finally:
-        if client is not None:
-            client.close()
+            "error": str(error) if isinstance(error, RuntimeError)
+                     else "The AI could not generate your content. Please try again."
+        }), 500
 
 
 # =========================================================
-# SOCIAL MEDIA STUDIO PAGE
+# SOCIAL MEDIA STUDIO
 # =========================================================
 
 @app.route("/social-media")
@@ -406,170 +413,172 @@ def social_media():
     return render_template("social_media.html")
 
 
-# =========================================================
-# SOCIAL MEDIA STUDIO GENERATION API
-# =========================================================
-
 @app.route("/api/social-media", methods=["POST"])
 @login_required
-def generate_social_media():
+def api_social_media():
+    data = request.get_json(silent=True) or request.form
 
-    data = request.get_json(silent=True) or {}
+    platform = (data.get("platform") or "Instagram").strip()
+    content_type = (
+        data.get("contentType")
+        or data.get("content_type")
+        or "Caption"
+    ).strip()
 
-    platform = str(data.get("platform", "")).strip()
-    content_type = str(data.get("contentType", "")).strip()
-    topic = str(data.get("topic", "")).strip()
-    tone = str(data.get("tone", "")).strip()
-    length = str(data.get("length", "")).strip()
+    topic = (data.get("topic") or "").strip()
+    tone = (data.get("tone") or "Engaging").strip()
+    length = (data.get("length") or "Medium").strip()
 
     allowed_platforms = [
         "Instagram",
         "TikTok",
         "Facebook",
-        "X (Twitter)",
+        "X",
+        "Twitter",
         "LinkedIn",
         "YouTube"
     ]
 
-    allowed_types = [
-        "Caption",
-        "Promotional post",
-        "Product advertisement",
-        "Educational post",
-        "Motivational post",
-        "Hashtag ideas",
-        "Content announcement"
-    ]
-
-    allowed_tones = [
-        "Engaging",
-        "Professional",
-        "Funny",
-        "Persuasive",
-        "Friendly",
-        "Inspirational",
-        "Trendy"
-    ]
-
-    allowed_lengths = ["Short", "Medium", "Long"]
-
-    if not topic or len(topic) > 3000:
-        return jsonify({
-            "success": False,
-            "error": "Enter a content idea of up to 3000 characters."
-        }), 400
-
     if platform not in allowed_platforms:
         return jsonify({
             "success": False,
-            "error": "Invalid social media platform."
+            "error": "Please select a valid social media platform."
         }), 400
 
-    if content_type not in allowed_types:
+    if not topic:
         return jsonify({
             "success": False,
-            "error": "Invalid content type."
+            "error": "Please describe what your post should be about."
         }), 400
 
-    if tone not in allowed_tones or length not in allowed_lengths:
+    if len(topic) > 5000:
         return jsonify({
             "success": False,
-            "error": "Invalid writing settings."
+            "error": "Your topic is too long. Please shorten it."
         }), 400
-
-    api_key = os.environ.get("GEMINI_API_KEY")
-
-    if not api_key:
-        return jsonify({
-            "success": False,
-            "error": "AI service is not configured. Please contact the administrator."
-        }), 503
-
-    word_targets = {
-        "Short": "approximately 50–100 words",
-        "Medium": "approximately 100–200 words",
-        "Long": "approximately 200–350 words"
-    }
 
     prompt = f"""
-You are CreativeGenius AI, an expert social media content creator.
+You are CreativeGenius AI Social Media Studio.
 
-Create original social media content using these instructions:
+Create high-quality social media content for the user.
 
-Platform: {platform}
-Content type: {content_type}
-Topic or idea: {topic}
-Writing tone: {tone}
-Desired length: {word_targets[length]}
+PLATFORM:
+{platform}
 
-Requirements:
-- Adapt the writing style to the selected platform.
-- Make the content engaging and suitable for the audience.
-- Use emojis where appropriate.
-- Include relevant hashtags where appropriate.
-- Do not invent facts, prices, offers or business details.
-- Avoid unnecessary explanations.
-- Return only the finished content.
+CONTENT TYPE:
+{content_type}
+
+TOPIC OR PRODUCT:
+{topic}
+
+TONE:
+{tone}
+
+LENGTH:
+{length}
+
+Instructions:
+- Make the content suitable for the selected platform.
+- Create an engaging opening or hook.
+- Use natural, original language.
+- Use emojis only where appropriate.
+- Include relevant hashtags when useful.
+- Avoid generic filler and repetitive phrases.
+- Do not invent facts about the user's product or business.
+- Return the finished post only.
 """
 
-    client = None
-
     try:
+        generated = generate_ai_content(prompt, max_tokens=3000)
 
-        client = genai.Client(api_key=api_key)
-
-        response = client.models.generate_content(
-            model=os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                temperature=0.8,
-                max_output_tokens=2000
-            )
+        save_project(
+            session["user_id"],
+            f"{platform}: {topic[:75]}",
+            generated,
+            "Social Media Studio"
         )
-
-        generated_text = (response.text or "").strip()
-
-        if not generated_text:
-            return jsonify({
-                "success": False,
-                "error": "The AI returned an empty response. Please try again."
-            }), 502
-
-        db = get_db()
-
-        db.execute(
-            """
-            INSERT INTO projects
-                (user_id, title, content, project_type)
-            VALUES (?, ?, ?, ?)
-            """,
-            (
-                session["user_id"],
-                f"{platform}: {topic[:60]}",
-                generated_text,
-                "Social Media Studio"
-            )
-        )
-
-        db.commit()
 
         return jsonify({
             "success": True,
-            "content": generated_text,
-            "message": "Your social media content has been generated and saved!"
+            "content": generated,
+            "result": generated,
+            "message": "Your social media content has been generated and saved."
         })
 
-    except Exception:
+    except Exception as error:
         app.logger.exception("Social Media generation failed")
 
         return jsonify({
             "success": False,
-            "error": "Content generation failed. Please try again."
-        }), 502
+            "error": str(error) if isinstance(error, RuntimeError)
+                     else "The AI could not generate your post. Please try again."
+        }), 500
 
-    finally:
-        if client is not None:
-            client.close()
+
+# =========================================================
+# PROJECT HISTORY
+# =========================================================
+
+@app.route("/projects")
+@login_required
+def projects():
+    all_projects = get_user_projects(session["user_id"], limit=100)
+
+    return render_template(
+        "projects.html",
+        projects=all_projects
+    )
+
+
+@app.route("/api/projects/<int:project_id>", methods=["GET"])
+@login_required
+def get_project(project_id):
+    conn = get_db()
+
+    project = conn.execute("""
+        SELECT id, title, content, project_type, created_at
+        FROM projects
+        WHERE id = ? AND user_id = ?
+    """, (project_id, session["user_id"])).fetchone()
+
+    conn.close()
+
+    if not project:
+        return jsonify({
+            "success": False,
+            "error": "Project not found."
+        }), 404
+
+    return jsonify({
+        "success": True,
+        "project": dict(project)
+    })
+
+
+@app.route("/api/projects/<int:project_id>", methods=["DELETE"])
+@login_required
+def delete_project(project_id):
+    conn = get_db()
+
+    cursor = conn.execute("""
+        DELETE FROM projects
+        WHERE id = ? AND user_id = ?
+    """, (project_id, session["user_id"]))
+
+    conn.commit()
+    deleted = cursor.rowcount
+    conn.close()
+
+    if not deleted:
+        return jsonify({
+            "success": False,
+            "error": "Project not found."
+        }), 404
+
+    return jsonify({
+        "success": True,
+        "message": "Project deleted successfully."
+    })
 
 
 # =========================================================
@@ -578,12 +587,9 @@ Requirements:
 
 @app.route("/logout")
 def logout():
-
     session.clear()
-
     flash("You have been logged out.")
-
-    return redirect(url_for("login"))
+    return redirect(url_for("index"))
 
 
 # =========================================================
@@ -594,12 +600,38 @@ def logout():
 def health():
     return jsonify({
         "status": "healthy",
-        "application": "CreativeGenius AI"
+        "application": "CreativeGenius AI",
+        "ai_configured": bool(GEMINI_API_KEY),
+        "model": GEMINI_MODEL
     })
 
 
 # =========================================================
-# APPLICATION START
+# ERROR HANDLERS
+# =========================================================
+
+@app.errorhandler(404)
+def page_not_found(error):
+    if request.path.startswith("/api/"):
+        return jsonify({
+            "success": False,
+            "error": "The requested API endpoint was not found."
+        }), 404
+
+    return "Page not found.", 404
+
+
+@app.errorhandler(413)
+def file_too_large(error):
+    return jsonify({
+        "success": False,
+        "error": "The submitted request is too large."
+    }), 413
+
+
+# =========================================================
+# LOCAL DEVELOPMENT
+# Render uses: gunicorn main:app
 # =========================================================
 
 if __name__ == "__main__":
